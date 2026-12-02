@@ -1,18 +1,23 @@
 // Hash router: #/ search, #/login, #/register, #/admin/{stations,routes,trips}.
+// Anything after "?" in the hash is view state (e.g. search parameters).
 import { currentUser, isAdmin, logout } from "./auth.js";
 import { h } from "./ui.js";
 import { renderLogin, renderRegister } from "./views/auth.js";
+import { renderSearch } from "./views/search.js";
 
 const routes = {
+  "/": renderSearch,
   "/login": renderLogin,
   "/register": renderRegister,
 };
 
+const currentPath = () => (location.hash.slice(1) || "/").split("?")[0];
+
 function renderNav() {
   const user = currentUser();
-  const path = location.hash.slice(1) || "/";
-  const link = (href, text) =>
-    h("a", { href: `#${href}`, "aria-current": path === href || (href !== "/" && path.startsWith(href)) ? "page" : null }, text);
+  const path = currentPath();
+  const active = (href) => path === href || (href !== "/" && path.startsWith(`${href}/`));
+  const link = (href, text) => h("a", { href: `#${href}`, "aria-current": active(href) ? "page" : null }, text);
 
   const items = [link("/", "Поиск рейсов")];
   if (isAdmin()) items.push(link("/admin", "Управление"));
@@ -26,11 +31,12 @@ function renderNav() {
 }
 
 function render() {
-  const path = location.hash.slice(1) || "/";
+  const full = location.hash.slice(1) || "/";
+  const path = currentPath();
   const view = document.getElementById("view");
   view.replaceChildren();
-  const match = routes[path] ?? routes[Object.keys(routes).find((r) => r !== "/" && path.startsWith(`${r}/`))];
-  (match ?? routes["/"] ?? (() => {}))(view, path);
+  const prefix = Object.keys(routes).find((r) => r !== "/" && path.startsWith(`${r}/`));
+  (routes[path] ?? routes[prefix] ?? routes["/"])(view, full);
   renderNav();
   view.focus({ preventScroll: true });
 }
