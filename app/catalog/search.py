@@ -71,6 +71,13 @@ async def search_trips(s: AsyncSession, from_city: str, to_city: str, day: dt.da
     return TripSearchOut(items=items, total=total, page=page, page_size=size)
 
 
+@router.get("/cities", response_model=list[str])
+async def list_cities(s: AsyncSession = Depends(get_session)):
+    """Cities that have at least one station, for the search form."""
+    rows = await s.execute(text("SELECT DISTINCT city FROM stations ORDER BY city"))
+    return rows.scalars().all()
+
+
 @router.get("/trips", response_model=TripSearchOut)
 async def get_trips(
     response: Response,

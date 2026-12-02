@@ -44,6 +44,11 @@ def use_redis(monkeypatch):
     cache._client = None
 
 
+async def test_cities_for_the_search_form(client, world):
+    r = await client.get("/cities")
+    assert r.status_code == 200 and r.json() == ["A", "B", "C"]
+
+
 async def test_full_route_search(client, world):
     date = await local_date(world.trip_id)
     r = await search(client, "a", "C ", date)  # city match is case/space-insensitive
