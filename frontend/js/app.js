@@ -2,6 +2,7 @@
 // Anything after "?" in the hash is view state (e.g. search parameters).
 import { currentUser, isAdmin, logout } from "./auth.js";
 import { h } from "./ui.js";
+import { renderAdmin } from "./views/admin.js";
 import { renderLogin, renderRegister } from "./views/auth.js";
 import { renderSearch } from "./views/search.js";
 
@@ -9,6 +10,7 @@ const routes = {
   "/": renderSearch,
   "/login": renderLogin,
   "/register": renderRegister,
+  "/admin": renderAdmin,
 };
 
 const currentPath = () => (location.hash.slice(1) || "/").split("?")[0];
