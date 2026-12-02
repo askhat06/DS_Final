@@ -181,3 +181,6 @@ tr.editing input { width: 100%; }
   .stop-row select { grid-column: 1 / -1; }
   .stop-head { display: none; }
 }
+.list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-top: 2rem; }
+.list-head h2 { margin: 0 0 0.6em; }
+td.num-left { font-variant-numeric: tabular-nums; white-space: nowrap; }

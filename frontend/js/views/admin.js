@@ -1,11 +1,12 @@
 // FR-2/FR-3 admin screens: #/admin/stations, #/admin/routes, #/admin/trips.
 import { api } from "../api.js";
 import { currentUser, isAdmin } from "../auth.js";
-import { errorBox, field, h, onSubmit, tenge, toast } from "../ui.js";
+import { errorBox, field, fmtDateTime, h, onSubmit, tenge, toast } from "../ui.js";
 
 const SECTIONS = [
   ["stations", "Станции"],
   ["routes", "Маршруты"],
+  ["trips", "Рейсы"],
 ];
 
 function tabs(active) {
@@ -157,9 +158,76 @@ async function routesSection(body) {
     table(["Код", "Маршрут", "Вся поездка", ""], rows, "Маршрутов пока нет."));
 }
 
+// ---- trips ------------------------------------------------------------------
+
+const STATUS = { SCHEDULED: "по расписанию", CANCELLED: "отменён", COMPLETED: "завершён" };
+let tripFilter = "SCHEDULED";
+
+async function tripsSection(body) {
+  const [routes, buses, trips] = await Promise.all([
+    api.get("/admin/routes"), api.get("/admin/buses"),
+    api.get("/admin/trips", tripFilter ? { status: tripFilter } : {}),
+  ]);
+
+  const box = errorBox();
+  const form = h("form", { class: "panel inline-form" },
+    field("Маршрут", h("select", { name: "route_id", required: true },
+      h("option", { value: "" }, "Выберите маршрут"),
+      routes.map((r) => h("option", { value: r.id }, `${r.code}, ${r.name}`)))),
+    field("Автобус", h("select", { name: "bus_id", required: true },
+      h("option", { value: "" }, "Выберите автобус"),
+      buses.map((b) => h("option", { value: b.id }, `${b.plate_number}, мест: ${b.seat_count}`)))),
+    field("Отправление (время Алматы)", h("input", { name: "departure", type: "datetime-local", required: true })),
+    h("button", { type: "submit", class: "btn primary" }, "Создать рейс"),
+    box);
+  onSubmit(form, box, async (fd) => {
+    await api.post("/admin/trips", {
+      route_id: Number(fd.get("route_id")),
+      bus_id: Number(fd.get("bus_id")),
+      departure_at: `${fd.get("departure")}:00+05:00`, // Kazakhstan is UTC+5 all year
+    });
+    toast("Рейс создан.");
+    render("trips");
+  });
+
+  const cancel = async (t) => {
+    const who = t.active_bookings
+      ? `Будет отменено броней: ${t.active_bookings}. Оплаченные вернутся пассажирам полностью.`
+      : "Активных броней нет.";
+    if (!confirm(`Отменить рейс ${t.route_code} ${fmtDateTime(t.departure_at)}?
+${who}`)) return;
+    try {
+      const r = await api.post(`/admin/trips/${t.id}/cancel`);
+      const refunds = r.refunded_bookings
+        ? `возвратов: ${r.refunded_bookings} на ${tenge(r.refund_total)}`
+        : "оплаченных броней не было";
+      toast(`Рейс отменён. Броней отменено: ${r.cancelled_bookings}, ${refunds}.`);
+      render("trips");
+    } catch (err) { toast(err.message, "error"); }
+  };
+
+  const filter = h("select", { "aria-label": "Показать рейсы", onchange: (e) => { tripFilter = e.target.value; render("trips"); } },
+    [["SCHEDULED", "По расписанию"], ["CANCELLED", "Отменённые"], ["", "Все"]].map(([v, label]) =>
+      h("option", { value: v, selected: v === tripFilter }, label)));
+
+  const rows = trips.map((t) => h("tr", {},
+    h("td", { class: "num-left" }, fmtDateTime(t.departure_at)),
+    h("td", {}, t.route_code),
+    h("td", {}, t.bus_plate),
+    h("td", { class: "num" }, t.active_bookings),
+    h("td", {}, h("span", { class: `status ${t.status.toLowerCase()}` }, STATUS[t.status] ?? t.status)),
+    h("td", { class: "actions" }, t.status === "SCHEDULED"
+      ? h("button", { class: "btn small danger", onclick: () => cancel(t) }, "Отменить рейс") : "")));
+
+  body.append(
+    h("h2", {}, "Новый рейс"), form,
+    h("div", { class: "list-head" }, h("h2", {}, `Рейсы (${trips.length})`), filter),
+    table(["Отправление", "Маршрут", "Автобус", "Брони", "Статус", ""], rows, "Рейсов с таким статусом нет."));
+}
+
 // ---- entry ------------------------------------------------------------------
 
-const RENDERERS = { stations: stationsSection, routes: routesSection };
+const RENDERERS = { stations: stationsSection, routes: routesSection, trips: tripsSection };
 let view;
 
 async function render(section) {
