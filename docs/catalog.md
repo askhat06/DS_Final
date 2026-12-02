@@ -2,7 +2,8 @@
 
 FR-1 `POST /auth/register`, `POST /auth/login` (JWT HS256, roles USER/ADMIN) ·
 FR-2 `/admin/stations`, `/admin/routes` · FR-3 `POST /admin/trips`, `POST /admin/trips/{id}/cancel` ·
-FR-4 `GET /trips?from=<city>&to=<city>&date=YYYY-MM-DD&page=N` · nginx LB `nginx/default.conf`.
+FR-4 `GET /trips?from=<city>&to=<city>&date=YYYY-MM-DD&page=N`, `GET /cities` ·
+`GET /admin/trips`, `GET /admin/buses` · nginx LB `nginx/` · web UI `frontend/`.
 
 Code: `app/auth/`, `app/core/security.py`, `app/core/deps.py`, `app/catalog/`
 (models, schemas, admin, trips, search, cache). Tests: `tests/catalog/` (unit + integration on
@@ -32,9 +33,17 @@ real PostgreSQL and Redis; they reuse the booking-core fixtures).
 `REDIS_URL` (unset = cache off), `SEARCH_CACHE_TTL_SECONDS=5`, `SEARCH_PAGE_SIZE=20`,
 `SEARCH_TIMEZONE=Asia/Almaty`, `JWT_SECRET`, `JWT_TTL_MINUTES`.
 
+## Web UI (`frontend/`)
+Plain HTML + ES modules, no build step, served by nginx at `/`; the API is reached via `/api/...`.
+Screens of part A: sign in / sign up, trip search, admin (stations, routes, trips).
+Seat selection, booking and payment screens belong to parts B and C; a search result already
+carries `trip_id`, `from_station_id`, `to_station_id` for `GET /api/trips/{id}/seats`.
+Code layout: `js/api.js` (fetch + error messages), `js/auth.js` (JWT in localStorage),
+`js/app.js` (hash router), `js/views/*.js` (one file per area).
+
 ## For docker-compose (part C)
-nginx expects services `app1`, `app2`, `app3` on port 8000; mount `nginx/default.conf` as
-`/etc/nginx/conf.d/default.conf` and start nginx after the apps are healthy (`/health`).
+nginx expects services `app1`, `app2`, `app3` on port 8000. Mount `./nginx` as `/etc/nginx/conf.d`
+and `./frontend` as `/usr/share/nginx/html`, and start nginx after the apps are healthy (`/health`).
 App containers need `REDIS_URL=redis://redis:6379/0`.
 Payment (FR-7) should lock the trip `FOR SHARE` before the booking row, as holds do; locking the
 booking first and the trip second could deadlock with trip cancel.
