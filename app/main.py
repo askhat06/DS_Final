@@ -1,9 +1,13 @@
 from fastapi import FastAPI
 
 from app.auth.router import router as auth_router
+from app.booking.router import router as booking_router
+from app.core.errors import register_exception_handlers
 
 app = FastAPI(title="Intercity Bus Ticketing API")
+register_exception_handlers(app)
 app.include_router(auth_router)
+app.include_router(booking_router)
 
 
 @app.get("/health")
