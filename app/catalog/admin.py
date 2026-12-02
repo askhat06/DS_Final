@@ -1,5 +1,7 @@
 """FR-2/FR-3 admin catalog: stations, routes, trips. ADMIN role only."""
 
+from decimal import Decimal
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -22,6 +24,7 @@ from app.core.errors import pg_sqlstate
 
 UNIQUE_VIOLATION = "23505"
 FK_VIOLATION = "23503"
+CENT = Decimal("0.01")
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_role("ADMIN"))])
 
@@ -107,7 +110,8 @@ async def create_route(body: RouteIn, s: AsyncSession = Depends(get_session)):
         raise _err(404, "station_not_found", f"Unknown station ids: {missing}")
 
     route = Route(code=body.code, name=body.name, stops=[
-        RouteStop(stop_idx=i, station_id=stop.station_id, segment_price=stop.segment_price,
+        RouteStop(stop_idx=i, station_id=stop.station_id,
+                  segment_price=stop.segment_price.quantize(CENT),
                   minutes_from_start=stop.minutes_from_start)
         for i, stop in enumerate(body.stops)
     ])
