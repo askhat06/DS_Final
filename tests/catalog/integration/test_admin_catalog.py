@@ -110,3 +110,20 @@ async def test_create_trip_rejects_bad_input(client, world):
     assert r.status_code == 404 and r.json()["detail"]["code"] == "route_not_found"
     naive = {**base, "departure_at": "2030-01-01T10:00:00"}  # no timezone
     assert (await client.post("/admin/trips", headers=h, json=naive)).status_code == 400
+
+
+async def test_list_buses_and_trips(client, world):
+    h = admin(world)
+    buses = (await client.get("/admin/buses", headers=h)).json()
+    assert buses == [{"id": world.bus_id, "plate_number": "B1", "seat_count": 10}]
+
+    cancelled = await world.add_trip(hours_ahead=100, status="CANCELLED")
+    await world.insert_booking(world.users[0], world.trip_id, world.seats[0], 0, 2)
+    trips = (await client.get("/admin/trips", headers=h)).json()
+    assert [(t["id"], t["active_bookings"], t["route_code"], t["bus_plate"]) for t in trips] == [
+        (world.trip_id, 1, "R1", "B1"), (cancelled, 0, "R1", "B1")]
+
+    only = await client.get("/admin/trips", params={"status": "CANCELLED"}, headers=h)
+    assert [t["id"] for t in only.json()] == [cancelled]
+    assert (await client.get("/admin/trips", params={"status": "nope"}, headers=h)
+            ).status_code == 400

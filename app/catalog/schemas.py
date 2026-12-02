@@ -67,6 +67,18 @@ class TripOut(BaseModel):
     status: str
 
 
+class TripAdminItem(TripOut):
+    route_code: str
+    bus_plate: str
+    active_bookings: int
+
+
+class BusOut(BaseModel):
+    id: int
+    plate_number: str
+    seat_count: int
+
+
 class TripCancelOut(BaseModel):
     trip_id: int
     status: str

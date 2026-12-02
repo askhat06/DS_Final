@@ -2,18 +2,20 @@
 
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog import trips
 from app.catalog.models import Route, RouteStop, Station, Trip
 from app.catalog.schemas import (
+    BusOut,
     RouteIn,
     RouteOut,
     StationIn,
     StationOut,
+    TripAdminItem,
     TripCancelOut,
     TripIn,
     TripOut,
@@ -25,6 +27,7 @@ from app.core.errors import pg_sqlstate
 UNIQUE_VIOLATION = "23505"
 FK_VIOLATION = "23503"
 CENT = Decimal("0.01")
+TRIP_STATUS_RE = "^(SCHEDULED|CANCELLED|COMPLETED)$"
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_role("ADMIN"))])
 
@@ -131,6 +134,34 @@ async def delete_route(route_id: int, s: AsyncSession = Depends(get_session)):
 
 
 # ---- trips (FR-3) -----------------------------------------------------------
+
+
+@router.get("/buses", response_model=list[BusOut])
+async def list_buses(s: AsyncSession = Depends(get_session)):
+    """Read-only list for the trip form (buses themselves are seeded by the booking module)."""
+    rows = await s.execute(text("SELECT id, plate_number, seat_count FROM buses ORDER BY id"))
+    return rows.mappings().all()
+
+
+@router.get("/trips", response_model=list[TripAdminItem])
+async def list_trips(
+    route_id: int | None = Query(None, gt=0),
+    trip_status: str | None = Query(None, alias="status", pattern=TRIP_STATUS_RE),
+    limit: int = Query(100, ge=1, le=500),
+    s: AsyncSession = Depends(get_session),
+):
+    """Trips by departure time, with how many live (HELD/CONFIRMED) bookings each has."""
+    rows = await s.execute(text("""
+        SELECT t.id, t.route_id, r.code AS route_code, t.bus_id, b.plate_number AS bus_plate,
+               t.departure_at, t.status,
+               (SELECT COUNT(DISTINCT tk.booking_id) FROM tickets tk
+                 WHERE tk.trip_id = t.id AND tk.status IN ('HELD', 'CONFIRMED')) AS active_bookings
+        FROM trips t JOIN routes r ON r.id = t.route_id JOIN buses b ON b.id = t.bus_id
+        WHERE (CAST(:route AS bigint) IS NULL OR t.route_id = :route)
+          AND (CAST(:st AS text) IS NULL OR t.status = :st)
+        ORDER BY t.departure_at, t.id
+        LIMIT :limit"""), {"route": route_id, "st": trip_status, "limit": limit})
+    return rows.mappings().all()
 
 
 @router.post("/trips", response_model=TripOut, status_code=status.HTTP_201_CREATED)
