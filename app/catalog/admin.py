@@ -1,12 +1,21 @@
-"""FR-2 admin catalog: stations and routes. ADMIN role only."""
+"""FR-2/FR-3 admin catalog: stations, routes, trips. ADMIN role only."""
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.catalog.models import Route, RouteStop, Station
-from app.catalog.schemas import RouteIn, RouteOut, StationIn, StationOut
+from app.catalog import trips
+from app.catalog.models import Route, RouteStop, Station, Trip
+from app.catalog.schemas import (
+    RouteIn,
+    RouteOut,
+    StationIn,
+    StationOut,
+    TripCancelOut,
+    TripIn,
+    TripOut,
+)
 from app.core.db import get_session
 from app.core.deps import require_role
 from app.core.errors import pg_sqlstate
@@ -115,3 +124,24 @@ async def delete_route(route_id: int, s: AsyncSession = Depends(get_session)):
     await s.delete(route)  # stops cascade; trips on this route -> 409 route_in_use
     await _commit(s, conflict="route_exists", in_use="route_in_use")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ---- trips (FR-3) -----------------------------------------------------------
+
+
+@router.post("/trips", response_model=TripOut, status_code=status.HTTP_201_CREATED)
+async def create_trip(body: TripIn, s: AsyncSession = Depends(get_session)):
+    return await trips.create_trip(s, body.route_id, body.bus_id, body.departure_at)
+
+
+@router.get("/trips/{trip_id}", response_model=TripOut)
+async def get_trip(trip_id: int, s: AsyncSession = Depends(get_session)):
+    trip = await s.get(Trip, trip_id)
+    if trip is None:
+        raise _err(404, "trip_not_found", "Trip not found")
+    return trip
+
+
+@router.post("/trips/{trip_id}/cancel", response_model=TripCancelOut)
+async def cancel_trip(trip_id: int, s: AsyncSession = Depends(get_session)):
+    return await trips.cancel_trip(s, trip_id)
