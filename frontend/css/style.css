@@ -1,0 +1,93 @@
+/* Жол: one family (Onest, good Cyrillic), cool steppe-sky palette,
+   gold reserved for the route line in search results. */
+:root {
+  --ink: #102a43;
+  --ink-soft: #52667a;
+  --sky: #1a8fcb;
+  --sky-deep: #0b6a99;
+  --sun: #f2b705;
+  --snow: #f4f7fa;
+  --paper: #ffffff;
+  --line: #d9e2ec;
+  --alert: #b83a26;
+  --ok: #2f7d4f;
+
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: 2.4rem;
+
+  --radius-s: 6px;
+  --radius-m: 12px;
+  font-family: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--snow);
+  line-height: 1.5;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+a { color: var(--sky-deep); }
+h1, h2, h3 { line-height: 1.15; margin: 0 0 0.6em; }
+h1 { font-size: var(--step-3); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: var(--step-1); font-weight: 500; }
+
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+/* ---- top bar ---------------------------------------------------------- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  padding: 0.9rem clamp(1rem, 4vw, 3rem);
+  background: var(--paper); border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: baseline; gap: 0.6rem; text-decoration: none; color: var(--ink);
+  font-weight: 700; font-size: var(--step-2); letter-spacing: -0.03em; }
+.brand-sub { font-size: var(--step--1); font-weight: 400; letter-spacing: 0; color: var(--ink-soft); }
+.nav { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; font-size: var(--step--1); }
+.nav a { color: var(--ink); text-decoration: none; padding: 0.2rem 0; border-bottom: 2px solid transparent; }
+.nav a[aria-current="page"] { border-bottom-color: var(--sky); }
+.nav .who { color: var(--ink-soft); }
+.linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--sky-deep); cursor: pointer; text-decoration: underline; }
+
+main { max-width: 980px; margin: 0 auto; padding: clamp(1.5rem, 5vw, 3rem) clamp(1rem, 4vw, 2rem) 4rem; }
+main:focus { outline: none; }
+
+/* ---- forms ------------------------------------------------------------ */
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 1.5rem; }
+.narrow { max-width: 26rem; display: grid; gap: 1rem; }
+.field { display: grid; gap: 0.3rem; }
+.field-label { font-size: var(--step--1); font-weight: 500; color: var(--ink-soft); }
+.field-hint { font-size: var(--step--1); color: var(--ink-soft); }
+input, select {
+  font: inherit; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--line); border-radius: var(--radius-s); padding: 0.6rem 0.75rem; min-width: 0;
+}
+input:hover, select:hover { border-color: var(--ink-soft); }
+.btn {
+  font: inherit; font-weight: 500; border-radius: var(--radius-s); padding: 0.65rem 1.2rem; cursor: pointer;
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+}
+.btn.primary { background: var(--sky-deep); border-color: var(--sky-deep); color: #fff; }
+.btn.primary:hover { background: var(--ink); border-color: var(--ink); }
+.btn.danger { color: var(--alert); border-color: currentColor; }
+.btn.small { padding: 0.35rem 0.7rem; font-size: var(--step--1); }
+.btn:disabled { opacity: 0.55; cursor: progress; }
+.form-error { color: var(--alert); font-size: var(--step--1); }
+.field-error { margin-top: 0.2rem; }
+.aside { color: var(--ink-soft); }
+
+/* ---- toast ------------------------------------------------------------ */
+.toast {
+  position: fixed; left: 50%; bottom: 1.5rem; transform: translate(-50%, 1rem);
+  background: var(--ink); color: #fff; padding: 0.7rem 1.1rem; border-radius: var(--radius-s);
+  opacity: 0; visibility: hidden; max-width: calc(100vw - 2rem);
+  transition: transform 0.25s ease, opacity 0.25s ease, visibility 0.25s;
+}
+.toast[data-kind="error"] { background: var(--alert); }
+.toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
