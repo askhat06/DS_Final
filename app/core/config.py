@@ -23,6 +23,15 @@ class Settings(BaseSettings):
     search_page_size: int = 20
     search_timezone: str = "Asia/Almaty"
 
+    # payments (FR-7): simulated gateway. One attempt is capped by the timeout; the whole
+    # retry budget (attempts x timeout + backoff) must stay well below
+    # payment_reconcile_after_seconds, so the reconciler never races a live request.
+    payment_gateway_url: str = "http://localhost:8090"
+    payment_gateway_timeout_seconds: float = 2.0
+    payment_gateway_max_attempts: int = 3
+    payment_gateway_backoff_seconds: float = 0.2
+    payment_reconcile_after_seconds: int = 60
+
 
 @lru_cache
 def get_settings() -> Settings:
