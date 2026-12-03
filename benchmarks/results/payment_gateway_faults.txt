@@ -1,0 +1,46 @@
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+
+    hold_duration
+    ✓ 'p(95)<400' p(95)=7.95ms
+
+    payment_duration
+    ✓ 'p(95)<400' p(95)=256.34ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 1202    19.876324/s
+    checks_succeeded...: 100.00% 1202 out of 1202
+    checks_failed......: 0.00%   0 out of 1202
+
+    ✓ hold 201/409
+    ✓ payment 200
+
+    CUSTOM
+    bookings_paid..................: 601    9.938162/s
+    hold_duration..................: avg=6.18ms   min=3.13ms   med=6.17ms  max=17.93ms  p(90)=7.4ms    p(95)=7.95ms  
+    payment_duration...............: avg=81.55ms  min=24.58ms  med=31.99ms max=672.82ms p(90)=214.94ms p(95)=256.34ms
+
+    HTTP
+    http_req_duration..............: avg=26.07ms  min=751.04µs med=5.44ms  max=672.82ms p(90)=33.55ms  p(95)=155.43ms
+      { expected_response:true }...: avg=23.82ms  min=751.04µs med=5.41ms  max=672.82ms p(90)=33.34ms  p(95)=128.66ms
+    http_req_failed................: 0.70%  17 out of 2424
+    http_reqs......................: 2424   40.08337/s
+
+    EXECUTION
+    iteration_duration.............: avg=105.68ms min=32.03ms  med=48.18ms max=700.63ms p(90)=244.75ms p(95)=405.08ms
+    iterations.....................: 601    9.938162/s
+    vus............................: 1      min=0          max=3 
+    vus_max........................: 30     min=30         max=30
+
+    NETWORK
+    data_received..................: 2.6 MB 43 kB/s
+    data_sent......................: 655 kB 11 kB/s
+
+
+

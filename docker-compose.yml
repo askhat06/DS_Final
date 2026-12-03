@@ -1,0 +1,110 @@
+# One command: docker compose up --build   ->  http://localhost:8080 (API under /api, /docs)
+#
+# Start order (enforced with health checks):
+#   postgres, redis, payment-mock healthy -> migrate runs once and exits 0
+#   -> app1, app2, app3 healthy -> nginx
+# Alembic has no migration lock, so only the one-shot migrate job runs it, never the replicas.
+
+name: bus-ticketing
+
+x-app: &app
+  image: bus-ticketing:local
+  pull_policy: never              # built by the migrate service below
+  restart: unless-stopped
+  environment: &app-env
+    DATABASE_URL: postgresql+asyncpg://bus:bus@postgres:5432/bus
+    REDIS_URL: redis://redis:6379/0
+    JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}   # local demo value; set your own in .env
+    PAYMENT_GATEWAY_URL: http://payment-mock:8000
+    DB_POOL_SIZE: "10"            # 3 replicas x (10 + 10) stays below max_connections
+    DB_MAX_OVERFLOW: "10"
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+    payment-mock:
+      condition: service_healthy
+  # health check comes from the Dockerfile (GET /health)
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    command: ["postgres", "-c", "max_connections=200"]
+    environment:
+      POSTGRES_USER: bus
+      POSTGRES_PASSWORD: bus
+      POSTGRES_DB: bus
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bus -d bus"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]   # pure cache, no disk
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  payment-mock:
+    image: bus-ticketing:local
+    pull_policy: never
+    command: ["uvicorn", "payment_mock.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      MOCK_LATENCY_MS: ${MOCK_LATENCY_MS:-0}
+      MOCK_FAIL_RATE: ${MOCK_FAIL_RATE:-0}
+    ports:
+      - "127.0.0.1:8090:8000"     # host access for fault injection: POST /_faults
+    restart: unless-stopped
+
+  migrate:
+    build: .
+    image: bus-ticketing:local
+    command: ["sh", "scripts/migrate_and_seed.sh"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://bus:bus@postgres:5432/bus
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: "no"
+
+  app1:
+    <<: *app
+  app2:
+    <<: *app
+  app3:
+    <<: *app
+
+  nginx:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./nginx:/etc/nginx/conf.d:ro
+      - ./frontend:/usr/share/nginx/html:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      app1:
+        condition: service_healthy
+      app2:
+        condition: service_healthy
+      app3:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:

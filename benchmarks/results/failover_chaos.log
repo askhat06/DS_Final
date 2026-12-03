@@ -1,0 +1,15 @@
+10:16:23 docker kill app2
+10:16:43 docker compose start app2
+ Container bus-ticketing-postgres-1 Waiting 
+ Container bus-ticketing-postgres-1 Healthy 
+ Container bus-ticketing-migrate-1 Starting 
+ Container bus-ticketing-migrate-1 Started 
+ Container bus-ticketing-migrate-1 Waiting 
+ Container bus-ticketing-redis-1 Waiting 
+ Container bus-ticketing-payment-mock-1 Waiting 
+ Container bus-ticketing-redis-1 Healthy 
+ Container bus-ticketing-payment-mock-1 Healthy 
+ Container bus-ticketing-migrate-1 Exited 
+ Container bus-ticketing-app2-1 Starting 
+ Container bus-ticketing-app2-1 Started 
+10:16:45 app2 restarted
