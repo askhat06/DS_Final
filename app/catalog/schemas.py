@@ -101,6 +101,23 @@ class TripSearchItem(BaseModel):
     available_seats: int
 
 
+class TripStopTime(BaseModel):
+    stop_idx: int  # tickets refer to stops by this index (from_idx / to_idx)
+    station_id: int
+    station: str
+    city: str
+    at: dt.datetime  # departure from (or arrival at) this stop
+
+
+class TripDetailOut(BaseModel):
+    id: int
+    status: str
+    departure_at: dt.datetime
+    route_code: str
+    route_name: str
+    stops: list[TripStopTime]
+
+
 class TripSearchOut(BaseModel):
     items: list[TripSearchItem]
     total: int

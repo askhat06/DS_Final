@@ -27,6 +27,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; min-height: 100vh; }
 a { color: var(--sky-deep); }
 h1, h2, h3 { line-height: 1.15; margin: 0 0 0.6em; }
@@ -184,3 +185,110 @@ tr.editing input { width: 100%; }
 .list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-top: 2rem; }
 .list-head h2 { margin: 0 0 0.6em; }
 td.num-left { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---- seats and hold (FR-5/FR-6) ---------------------------------------- */
+.trip-pick { margin-top: 0.6rem; text-decoration: none; }
+.trip-head .aside { margin-top: -0.3rem; }
+.booking-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2.5rem; align-items: start; margin-top: 1.5rem; }
+.booking-grid h2 { font-size: var(--step-1); }
+
+/* The coach: rounded nose at the top, two seats, aisle, two seats. */
+.coach { display: grid; gap: 0.45rem; width: max-content; padding: 1rem 1.1rem 1.25rem;
+  background: var(--paper); border: 2px solid var(--line); border-radius: 2.5rem 2.5rem var(--radius-m) var(--radius-m); }
+.coach-front { text-align: left; font-size: var(--step--1); color: var(--ink-soft); padding: 0.4rem 0 0.8rem;
+  border-bottom: 1px dashed var(--line); margin-bottom: 0.4rem; }
+.coach-row { display: grid; grid-template-columns: repeat(2, 2.6rem) 1.4rem repeat(2, 2.6rem); gap: 0.45rem; }
+.coach-row > :nth-child(3) { grid-column: 4; }
+.coach-row.back { grid-template-columns: repeat(5, 1fr); }
+.coach-row.back > :nth-child(3) { grid-column: auto; }
+
+.seat { height: 2.6rem; border: 1px solid var(--sky-deep); border-radius: 10px 10px 4px 4px; background: var(--paper);
+  color: var(--sky-deep); font: inherit; font-size: var(--step--1); font-weight: 500; font-variant-numeric: tabular-nums;
+  cursor: pointer; padding: 0; }
+.seat:hover:not(:disabled):not([aria-pressed="true"]) { background: #e3f1f9; }
+.seat[aria-pressed="true"] { background: var(--sky-deep); color: #fff; }
+.seat:disabled { background: var(--snow); border-color: var(--line); color: #a3b1bf; cursor: not-allowed; }
+.seat-legend { list-style: none; display: flex; gap: 1.2rem; padding: 0; margin: 0 0 1rem; font-size: var(--step--1); color: var(--ink-soft); }
+.seat-legend li { display: flex; align-items: center; gap: 0.4rem; }
+.seat.sample { display: inline-block; width: 1.1rem; height: 1.1rem; border-radius: 5px 5px 2px 2px; cursor: default; }
+.seat.sample.picked { background: var(--sky-deep); }
+.seat.sample.taken { background: var(--snow); border-color: var(--line); }
+
+.booking-form { display: grid; gap: 1rem; justify-items: start; }
+.booking-form h2 { margin: 0; }
+.passengers { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; width: 100%; }
+.held-total { margin: 0; }
+.held-total strong { font-size: var(--step-1); font-variant-numeric: tabular-nums; }
+
+.held { max-width: 34rem; display: grid; gap: 0.8rem; }
+.held h2 { margin: 0; }
+.held p { margin: 0; }
+.hold-clock { font-variant-numeric: tabular-nums; font-size: var(--step-1); }
+.ticket-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.ticket-list li { display: grid; grid-template-columns: 6rem 1fr auto; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+.ticket-seat { font-weight: 500; }
+
+@media (max-width: 760px) {
+  .booking-grid { grid-template-columns: 1fr; }
+  .coach { margin: 0 auto; }
+  .trip-buy .trip-pick { justify-self: start; }
+}
+
+/* ---- payment (FR-7) ----------------------------------------------------- */
+.pay-form { display: grid; gap: 0.9rem; justify-items: start; border-top: 1px solid var(--line); padding-top: 1rem; }
+.cards { border: 0; padding: 0; margin: 0; display: grid; gap: 0.5rem; width: 100%; }
+.cards legend { font-size: var(--step--1); font-weight: 500; color: var(--ink-soft); margin-bottom: 0.4rem; padding: 0; }
+.card-option { display: grid; grid-template-columns: auto 1fr auto; gap: 0.7rem; align-items: center; cursor: pointer;
+  padding: 0.65rem 0.8rem; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--paper); }
+.card-option:has(input:checked) { border-color: var(--sky-deep); box-shadow: inset 0 0 0 1px var(--sky-deep); }
+.card-option input { margin: 0; accent-color: var(--sky-deep); }
+.card-option .muted { font-size: var(--step--1); }
+.held.paid { border-color: var(--ok); }
+.held.paid h2 { color: var(--ok); }
+
+/* ---- my bookings (FR-9) ------------------------------------------------- */
+.booking-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.booking-card { background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--line);
+  border-radius: var(--radius-m); padding: 1.25rem 1.5rem; display: grid; gap: 0.8rem; }
+.booking-card.st-held { border-left-color: var(--sun); }
+.booking-card.st-confirmed { border-left-color: var(--ok); }
+.booking-card.st-cancelled, .booking-card.st-expired { color: var(--ink-soft); }
+.booking-top { display: flex; justify-content: space-between; gap: 1rem; align-items: start; }
+.booking-top h3 { margin: 0 0 0.2rem; font-weight: 700; }
+.booking-top .aside { margin: 0; }
+.booking-sum { display: grid; justify-items: end; gap: 0.3rem; white-space: nowrap; }
+.booking-sum strong { font-size: var(--step-1); font-variant-numeric: tabular-nums; }
+.booking-card p { margin: 0; }
+.booking-note { font-size: var(--step--1); }
+.booking-id { font-size: var(--step--1); }
+.booking-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.status.st-held { color: #8a6500; border-color: var(--sun); }
+.status.st-confirmed { color: var(--ok); border-color: currentColor; }
+.status.st-cancelled { color: var(--alert); border-color: currentColor; }
+.booking-list + .btn { margin-top: 1.25rem; }
+@media (max-width: 760px) {
+  .booking-top { flex-direction: column; }
+  .booking-sum { justify-items: start; grid-auto-flow: column; align-items: center; }
+  .ticket-list li { grid-template-columns: 5rem 1fr auto; }
+}
+
+/* ---- notifications (FR-10) ---------------------------------------------- */
+.badge { display: inline-block; min-width: 1.35em; margin-left: 0.35rem; padding: 0 0.35em;
+  border-radius: 999px; background: var(--sun); color: var(--ink); font-size: 0.75rem;
+  font-weight: 700; line-height: 1.35em; text-align: center; font-variant-numeric: tabular-nums; }
+.note-tools { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--step--1); cursor: pointer; }
+.note-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.note { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-m);
+  padding: 1rem 1.25rem; display: grid; gap: 0.4rem; color: var(--ink-soft); }
+.note.unread { color: var(--ink); border-color: var(--sky); box-shadow: inset 4px 0 0 var(--sky); }
+.note p { margin: 0; }
+.note-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.note-head h3 { margin: 0; font-size: var(--step-0); font-weight: 500; }
+.note.unread .note-head h3 { font-weight: 700; }
+.note-head time { font-size: var(--step--1); white-space: nowrap; }
+.note-foot { display: flex; align-items: center; gap: 1rem; font-size: var(--step--1); }
+.note-list + .btn { margin-top: 1.25rem; }
+@media (max-width: 760px) {
+  .note-head { flex-direction: column; gap: 0.1rem; }
+}
