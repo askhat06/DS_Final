@@ -2,6 +2,7 @@
 // (#/?from=Almaty&to=Astana&date=2026-12-05) so results can be shared and reloaded.
 import { api, request } from "../api.js";
 import { errorBox, fmtDate, fmtTime, h, tenge, todayAlmaty } from "../ui.js";
+import { tripKey } from "./booking.js";
 
 let cities = null;
 
@@ -18,7 +19,12 @@ function duration(fromIso, toIso) {
   return min % 60 ? `${hrs} ч ${min % 60} мин` : `${hrs} ч`;
 }
 
+function pickSeats(t) {
+  sessionStorage.setItem(tripKey(t.trip_id, t.from_station_id, t.to_station_id), JSON.stringify(t));
+}
+
 function tripRow(t) {
+  const seatsHref = `#/trip/${t.trip_id}?from=${t.from_station_id}&to=${t.to_station_id}`;
   const seats = t.available_seats > 0 ? `свободно мест: ${t.available_seats}` : "мест нет";
   const travel = duration(t.departure_at, t.arrival_at);
   return h("li", { class: "trip" },
@@ -35,7 +41,10 @@ function tripRow(t) {
     h("div", { class: "trip-buy" },
       h("span", { class: "trip-price" }, tenge(t.price)),
       h("span", { class: t.available_seats > 0 ? "trip-seats" : "trip-seats none" }, seats),
-      h("span", { class: "trip-route" }, `${t.route_code}, ${t.route_name}`)));
+      h("span", { class: "trip-route" }, `${t.route_code}, ${t.route_name}`),
+      t.available_seats > 0
+        ? h("a", { class: "btn small primary trip-pick", href: seatsHref, onclick: () => pickSeats(t) }, "Выбрать места")
+        : null));
 }
 
 function searchForm(q) {
