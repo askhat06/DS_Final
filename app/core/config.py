@@ -32,6 +32,16 @@ class Settings(BaseSettings):
     payment_gateway_backoff_seconds: float = 0.2
     payment_reconcile_after_seconds: int = 60
 
+    # background workers (FR-10): asyncio tasks in every replica, coordinated by SKIP LOCKED
+    workers_enabled: bool = True
+    hold_expiry_interval_seconds: float = 15
+    hold_expiry_batch_size: int = 100
+    outbox_relay_interval_seconds: float = 2
+    outbox_batch_size: int = 100
+    reconcile_interval_seconds: float = 30
+    idempotency_ttl_hours: int = 24
+    idempotency_purge_interval_seconds: float = 600
+
 
 @lru_cache
 def get_settings() -> Settings:
