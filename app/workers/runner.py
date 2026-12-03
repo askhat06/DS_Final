@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 from app.core import idempotency
 from app.core.config import Settings
+from app.core.db_errors import DB_UNAVAILABLE_ERRORS
 from app.notifications.relay import relay_once
 from app.payments.gateway import get_gateway
 from app.payments.reconciler import reconcile_pending
@@ -55,6 +56,9 @@ async def _loop(job: Job, stop: asyncio.Event) -> None:
             done = await job.run()
             if done:
                 log.info("%s: processed %d", job.name, done)
+        except DB_UNAVAILABLE_ERRORS as exc:  # outage: one line per tick, not a traceback
+            log.warning("%s: database unavailable (%s), retrying next tick", job.name,
+                        type(exc).__name__)
         except Exception:
             log.exception("%s: pass failed, retrying next tick", job.name)
         with contextlib.suppress(TimeoutError):

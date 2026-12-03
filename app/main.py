@@ -8,6 +8,7 @@ from app.booking.router import router as booking_router
 from app.catalog.admin import router as admin_router
 from app.catalog.search import router as search_router
 from app.core.config import get_settings
+from app.core.db_errors import register_db_unavailable_handlers
 from app.core.errors import register_exception_handlers
 from app.notifications.router import router as notifications_router
 from app.payments.gateway import close_gateway
@@ -35,6 +36,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Intercity Bus Ticketing API", lifespan=lifespan)
 register_exception_handlers(app)
+register_db_unavailable_handlers(app)
 app.include_router(auth_router)
 app.include_router(booking_router)
 app.include_router(payments_router)
