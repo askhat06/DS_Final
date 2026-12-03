@@ -38,6 +38,14 @@ python3 scripts/smoke.py
 Stop and wipe the data: `docker compose down -v`.
 To use your own JWT secret, put `JWT_SECRET=...` in a `.env` file (see `.env.example`).
 
+The backend image is also published to GitHub Container Registry for linux/amd64 and
+linux/arm64 (`.github/workflows/release.yml`): `:main` follows the main branch, release
+tags `vX.Y.Z` add `:X.Y.Z` and `:latest`.
+
+```bash
+docker pull ghcr.io/askhat06/ds_final:latest
+```
+
 ## Tests
 
 ```bash
