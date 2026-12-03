@@ -6,8 +6,9 @@ that holds row locks:
 1. `start_attempt` (transaction): lock trip FOR SHARE -> booking FOR UPDATE, check the
    booking is HELD and payable, then create a PENDING charge whose gateway reference is
    `chg_<payment id>`, or REUSE the booking's existing PENDING charge. The partial unique
-   index `uq_payments_one_pending_charge` guarantees there is at most one, so every retry,
-   duplicate or concurrent request for the booking sends the SAME reference to the gateway.
+   index `uq_payments_one_live_charge` allows at most one PENDING-or-SUCCEEDED charge per
+   booking, so every retry, duplicate or concurrent request for the booking sends the SAME
+   reference to the gateway, and a paid booking can never get a second charge.
 2. Gateway call, no locks held. The gateway deduplicates on the reference: N calls with
    one reference = at most one charge.
 3. `finalize` (transaction): same lock order, then the payment row FOR UPDATE.
@@ -34,6 +35,7 @@ from typing import Any
 
 from fastapi import HTTPException
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.booking import domain
@@ -51,6 +53,7 @@ log = logging.getLogger(__name__)
 
 PENDING, SUCCEEDED, FAILED = "PENDING", "SUCCEEDED", "FAILED"
 RETRY_AFTER_SECONDS = 5
+LIVE_CHARGE_INDEX = "uq_payments_one_live_charge"
 
 
 def _err(status: int, code: str, message: str, headers: dict | None = None) -> HTTPException:
@@ -104,6 +107,35 @@ async def _lock_trip_and_booking(s: AsyncSession, booking_id: int):
     return trip, booking
 
 
+def _violated_constraint(exc: IntegrityError) -> str | None:
+    """Name of the constraint/index behind an IntegrityError (asyncpg exposes it)."""
+    for obj in (exc.orig, getattr(exc.orig, "__cause__", None)):
+        name = getattr(obj, "constraint_name", None)
+        if name:
+            return str(name)
+    return None
+
+
+async def _live_charge(s: AsyncSession, booking_id: int):
+    """The booking's PENDING or SUCCEEDED charge (at most one exists), locked."""
+    return (await s.execute(
+        text("SELECT id, gateway_ref, amount, status FROM payments "
+             "WHERE booking_id = :b AND kind = 'CHARGE' AND status IN ('PENDING', 'SUCCEEDED') "
+             "FOR UPDATE"), {"b": booking_id})).one_or_none()
+
+
+async def _reuse_or_refuse(s: AsyncSession, booking_id: int, live) -> Attempt:
+    if live is None or live.status == SUCCEEDED:
+        # Booking still HELD although a charge succeeded: never charge it a second time.
+        raise _err(409, "booking_already_paid", "Booking is already paid")
+    # A previous attempt may already have reached the gateway: finish THAT charge (same
+    # reference) instead of starting a new one. Touching updated_at tells the reconciler
+    # that a live request owns the row again.
+    await s.execute(text("UPDATE payments SET updated_at = now() WHERE id = :p"),
+                    {"p": live.id})
+    return Attempt(live.id, booking_id, live.gateway_ref, Decimal(live.amount))
+
+
 async def start_attempt(s: AsyncSession, user_id: int, booking_id: int) -> Attempt:
     trip, b = await _lock_trip_and_booking(s, booking_id)
     if b is None or b.user_id != user_id:  # 404 for foreign bookings: do not leak existence
@@ -113,17 +145,9 @@ async def start_attempt(s: AsyncSession, user_id: int, booking_id: int) -> Attem
     if b.status != domain.HELD:
         raise _err(409, "booking_not_payable", f"Booking is {b.status}")
 
-    pending = (await s.execute(
-        text("SELECT id, gateway_ref, amount FROM payments "
-             "WHERE booking_id = :b AND kind = 'CHARGE' AND status = 'PENDING' FOR UPDATE"),
-        {"b": booking_id})).one_or_none()
-    if pending is not None:
-        # A previous attempt may already have reached the gateway: finish THAT charge
-        # (same reference) instead of starting a new one. Touching updated_at tells the
-        # reconciler that a live request owns the row again.
-        await s.execute(text("UPDATE payments SET updated_at = now() WHERE id = :p"),
-                        {"p": pending.id})
-        return Attempt(pending.id, booking_id, pending.gateway_ref, Decimal(pending.amount))
+    live = await _live_charge(s, booking_id)
+    if live is not None:
+        return await _reuse_or_refuse(s, booking_id, live)
 
     if trip.status != domain.TRIP_SCHEDULED:
         raise _err(409, "trip_not_bookable", f"Trip is {trip.status}")
@@ -132,12 +156,22 @@ async def start_attempt(s: AsyncSession, user_id: int, booking_id: int) -> Attem
     if not b.hold_live:
         raise _err(409, "hold_expired", "The seat hold has expired; book the seats again")
 
-    row = (await s.execute(
-        text("""WITH n AS (SELECT nextval(pg_get_serial_sequence('payments', 'id')) AS id)
-                INSERT INTO payments (id, booking_id, kind, amount, status, gateway_ref)
-                SELECT n.id, :b, 'CHARGE', :a, 'PENDING', 'chg_' || n.id FROM n
-                RETURNING id, gateway_ref, amount"""),
-        {"b": booking_id, "a": b.total_amount})).one()
+    try:
+        async with s.begin_nested():  # savepoint: a violation must not abort the transaction
+            row = (await s.execute(
+                text("""WITH n AS (SELECT nextval(pg_get_serial_sequence('payments', 'id')) AS id)
+                        INSERT INTO payments (id, booking_id, kind, amount, status, gateway_ref)
+                        SELECT n.id, :b, 'CHARGE', :a, 'PENDING', 'chg_' || n.id FROM n
+                        RETURNING id, gateway_ref, amount"""),
+                {"b": booking_id, "a": b.total_amount})).one()
+    except IntegrityError as exc:
+        # The booking lock normally makes this unreachable; if a live charge appeared anyway
+        # (a write that bypassed this path, or a bug), the index refused the second one.
+        # Answer like a retry would - reuse it, or 409 if it already succeeded - never 500.
+        if _violated_constraint(exc) != LIVE_CHARGE_INDEX:
+            raise
+        log.warning("live-charge index prevented a second charge for booking %s", booking_id)
+        return await _reuse_or_refuse(s, booking_id, await _live_charge(s, booking_id))
     return Attempt(row.id, booking_id, row.gateway_ref, Decimal(row.amount))
 
 

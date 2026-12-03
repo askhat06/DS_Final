@@ -33,7 +33,10 @@ erDiagram
   redelivery of an event harmless (idempotent consumer). Subject/body are a snapshot of the
   message as sent; the event type is reached through `event_id` (3NF).
 * Partial UNIQUE indexes on `payments(booking_id)`: one `PENDING` and one `SUCCEEDED` charge
-  per booking at most, so a double charge is impossible at the database level.
+  per booking at most. Migration `0003_one_live_charge.py` replaces them with a single
+  `uq_payments_one_live_charge ... WHERE kind = 'CHARGE' AND status IN ('PENDING',
+  'SUCCEEDED')`: at most one live charge per booking, so a double charge is impossible at
+  the database level.
 * `payments.updated_at` (+ partial index on `PENDING` rows) for the reconciler.
 * `outbox_events.attempts / last_error / next_attempt_at` for retry with backoff.
 
@@ -158,8 +161,14 @@ classDiagram
 2. One gateway reference per attempt: the booking's PENDING charge is reused by every
    retry, duplicate or concurrent request (even with a new key), so the gateway sees the
    same `chg_<id>` and replays its first answer.
-3. Database invariants (migration 0002): partial UNIQUE indexes allow at most one PENDING
-   and at most one SUCCEEDED charge per booking. Even a bug cannot write a second charge.
+3. Database invariant (migration 0003): the partial UNIQUE index
+   `uq_payments_one_live_charge ON payments (booking_id) WHERE kind = 'CHARGE' AND status
+   IN ('PENDING', 'SUCCEEDED')` allows one live charge per booking. Failed attempts are
+   unlimited. The booking row lock serialises the normal flow, so the index is the safety
+   net for writes that bypass it or a bug; if it fires, `start_attempt` catches the unique
+   violation and answers like a retry (reuse the PENDING charge, or 409
+   `booking_already_paid`), never 500. The index protects our records; the gateway
+   reference protects the money.
 
 **Why the gateway call is outside the transaction.** Holding a booking lock during a
 network call of up to ~7 s would block cancellations and the trip-cancel flow. The price
