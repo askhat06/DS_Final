@@ -301,10 +301,11 @@ async def send_refund(gateway: PaymentGateway, refund: PendingRefund) -> bool:
 async def pay(*, gateway: PaymentGateway, user_id: int, booking_id: int, key: str,
               path: str, req: PaymentRequest) -> tuple[int, dict[str, Any]]:
     """Run the whole flow behind an Idempotency-Key and return (status code, body)."""
-    replay = await idempotency.claim(
+    claimed = await idempotency.claim(
         user_id, key, idempotency.request_hash("POST", path, req.model_dump(mode="json")))
-    if replay is not None:
-        return replay
+    if claimed.replay is not None:
+        return claimed.replay
+    assert claimed.token is not None
     try:
         async with SessionLocal() as s, s.begin():
             attempt = await start_attempt(s, user_id, booking_id)
@@ -323,9 +324,10 @@ async def pay(*, gateway: PaymentGateway, user_id: int, booking_id: int, key: st
         async with SessionLocal() as s, s.begin():
             outcome = await finalize(s, attempt.payment_id, result)
             assert outcome is not None
-            await idempotency.mark_done(s, user_id, key, outcome.code, outcome.body)
+            await idempotency.mark_done(s, user_id, key, claimed.token, outcome.code,
+                                        outcome.body)
     except BaseException:
-        await idempotency.release(user_id, key)  # failures are not cached: a retry re-runs
+        await idempotency.release(user_id, key, claimed.token)  # failures are not cached
         raise
     if outcome.refund is not None:
         await send_refund(gateway, outcome.refund)

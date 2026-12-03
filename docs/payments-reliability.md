@@ -158,6 +158,10 @@ classDiagram
 1. Idempotency-Key: same key + finished request -> the stored response (no work at all);
    same key in progress -> 409; same key, different body -> 422. The stored response is
    written in the same transaction as the business change.
+   A key stuck IN_PROGRESS for 60 s can be taken over by a retry. Each claim carries an
+   ownership token (the row's `created_at`), and `mark_done` / `release` only act while
+   the key still has it: an overtaken request can neither delete the new owner's key nor
+   store its result - its transaction rolls back with 409, so the work happens once.
 2. One gateway reference per attempt: the booking's PENDING charge is reused by every
    retry, duplicate or concurrent request (even with a new key), so the gateway sees the
    same `chg_<id>` and replays its first answer.
