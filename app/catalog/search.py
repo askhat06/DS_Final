@@ -2,12 +2,12 @@
 
 import datetime as dt
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog import cache
-from app.catalog.schemas import TripSearchItem, TripSearchOut
+from app.catalog.schemas import TripDetailOut, TripSearchItem, TripSearchOut
 from app.core.config import get_settings
 from app.core.db import get_session
 
@@ -99,3 +99,31 @@ async def get_trips(
                          get_settings().search_cache_ttl_seconds)
     response.headers["X-Cache"] = "MISS"
     return result
+
+
+TRIP_DETAIL_SQL = text("""
+SELECT t.id, t.status, t.departure_at, r.code AS route_code, r.name AS route_name,
+       rs.stop_idx, rs.station_id, st.name AS station, st.city,
+       t.departure_at + make_interval(mins => rs.minutes_from_start) AS at
+FROM trips t
+JOIN routes r       ON r.id = t.route_id
+JOIN route_stops rs ON rs.route_id = t.route_id
+JOIN stations st    ON st.id = rs.station_id
+WHERE t.id = :t
+ORDER BY rs.stop_idx
+""")
+
+
+@router.get("/trips/{trip_id}", response_model=TripDetailOut)
+async def get_trip(trip_id: int, s: AsyncSession = Depends(get_session)):
+    """Public timetable of one trip: its stops with times. Tickets carry stop indexes
+    (from_idx / to_idx), so a client can turn a booking into stations and times."""
+    rows = (await s.execute(TRIP_DETAIL_SQL, {"t": trip_id})).mappings().all()
+    if not rows:
+        raise HTTPException(404, detail={"code": "trip_not_found", "message": "Trip not found"})
+    head = rows[0]
+    return TripDetailOut(
+        id=head["id"], status=head["status"], departure_at=head["departure_at"],
+        route_code=head["route_code"], route_name=head["route_name"],
+        stops=[{k: r[k] for k in ("stop_idx", "station_id", "station", "city", "at")}
+               for r in rows])

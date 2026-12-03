@@ -75,6 +75,20 @@ async def test_sub_segment_price_times_and_seat_link(client, world):
     assert seats.status_code == 200 and seats.json()["price"] == "3000.00"
 
 
+async def test_trip_timetable_maps_stop_indexes_to_stations_and_times(client, world):
+    r = await client.get(f"/trips/{world.trip_id}")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "SCHEDULED" and body["route_code"] == "R1"
+    assert [s["stop_idx"] for s in body["stops"]] == [0, 1, 2]
+    assert [s["station_id"] for s in body["stops"]] == [world.A, world.B, world.C]
+    times = [dt.datetime.fromisoformat(s["at"]) for s in body["stops"]]
+    assert times[0] == dt.datetime.fromisoformat(body["departure_at"])
+    assert times[2] - times[0] == dt.timedelta(minutes=240)
+    missing = await client.get("/trips/999999")
+    assert missing.status_code == 404 and missing.json()["detail"]["code"] == "trip_not_found"
+
+
 async def test_wrong_direction_or_day_finds_nothing(client, world):
     date = await local_date(world.trip_id)
     assert (await search(client, "C", "A", date)).json()["items"] == []
