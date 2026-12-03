@@ -1,0 +1,13 @@
+  status   | count 
+-----------+-------
+ SUCCEEDED |   601
+(1 row)
+
+                         check_name                         | violations 
+------------------------------------------------------------+------------
+ bookings charged more than once                            |          0
+ confirmed bookings without a succeeded charge              |          0
+ succeeded charges on unconfirmed bookings without a refund |          0
+ overlapping active tickets                                 |          0
+(4 rows)
+
