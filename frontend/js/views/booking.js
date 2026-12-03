@@ -58,7 +58,8 @@ function paidPanel(panel, booking, payment) {
       ? `Списано ${tenge(payment.amount)}. Бронь №${booking.id} подтверждена.`
       : `Бронь №${booking.id} уже была оплачена.`),
     ticketList(booking),
-    h("p", { class: "aside" }, "Покажите имя пассажира и номер места водителю при посадке."));
+    h("p", { class: "aside" }, "Покажите имя пассажира и номер места водителю при посадке. Все поездки и отмена: ",
+      h("a", { href: "#/bookings" }, "Мои брони"), "."));
 }
 
 function heldPanel(booking, retry) {
@@ -75,7 +76,7 @@ function heldPanel(booking, retry) {
     h("p", {}, "Бронь держится ещё ", clock, ` (до ${fmtTime(booking.hold_expires_at)}). Если не оплатить за это время, места освободятся.`),
     ticketList(booking),
     h("p", { class: "held-total" }, "Итого: ", h("strong", {}, tenge(booking.total_amount))),
-    h("p", { class: "aside" }, `Номер брони: ${booking.id}.`),
+    h("p", { class: "aside" }, `Номер брони: ${booking.id}. Оплатить её можно и позже, в разделе «Мои брони», пока идёт таймер.`),
     paymentForm(booking, {
       onPaid: (payment) => { paidPanel(panel, booking, payment); toast("Оплата прошла."); },
       onExpired: expired,

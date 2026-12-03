@@ -245,3 +245,29 @@ td.num-left { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .card-option .muted { font-size: var(--step--1); }
 .held.paid { border-color: var(--ok); }
 .held.paid h2 { color: var(--ok); }
+
+/* ---- my bookings (FR-9) ------------------------------------------------- */
+.booking-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.booking-card { background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--line);
+  border-radius: var(--radius-m); padding: 1.25rem 1.5rem; display: grid; gap: 0.8rem; }
+.booking-card.st-held { border-left-color: var(--sun); }
+.booking-card.st-confirmed { border-left-color: var(--ok); }
+.booking-card.st-cancelled, .booking-card.st-expired { color: var(--ink-soft); }
+.booking-top { display: flex; justify-content: space-between; gap: 1rem; align-items: start; }
+.booking-top h3 { margin: 0 0 0.2rem; font-weight: 700; }
+.booking-top .aside { margin: 0; }
+.booking-sum { display: grid; justify-items: end; gap: 0.3rem; white-space: nowrap; }
+.booking-sum strong { font-size: var(--step-1); font-variant-numeric: tabular-nums; }
+.booking-card p { margin: 0; }
+.booking-note { font-size: var(--step--1); }
+.booking-id { font-size: var(--step--1); }
+.booking-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.status.st-held { color: #8a6500; border-color: var(--sun); }
+.status.st-confirmed { color: var(--ok); border-color: currentColor; }
+.status.st-cancelled { color: var(--alert); border-color: currentColor; }
+.booking-list + .btn { margin-top: 1.25rem; }
+@media (max-width: 760px) {
+  .booking-top { flex-direction: column; }
+  .booking-sum { justify-items: start; grid-auto-flow: column; align-items: center; }
+  .ticket-list li { grid-template-columns: 5rem 1fr auto; }
+}

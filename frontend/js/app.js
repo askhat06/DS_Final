@@ -1,10 +1,11 @@
-// Hash router: #/ search, #/login, #/register, #/trip/{id}, #/admin/{stations,routes,trips}.
+// Hash router: #/ search, #/login, #/register, #/trip/{id}, #/bookings, #/admin/{stations,routes,trips}.
 // Anything after "?" in the hash is view state (e.g. search parameters).
 import { currentUser, isAdmin, logout } from "./auth.js";
 import { h } from "./ui.js";
 import { renderAdmin } from "./views/admin.js";
 import { renderLogin, renderRegister } from "./views/auth.js";
 import { renderTrip } from "./views/booking.js";
+import { renderBookings } from "./views/bookings.js";
 import { renderSearch } from "./views/search.js";
 
 const routes = {
@@ -13,6 +14,7 @@ const routes = {
   "/register": renderRegister,
   "/admin": renderAdmin,
   "/trip": renderTrip,
+  "/bookings": renderBookings,
 };
 
 const currentPath = () => (location.hash.slice(1) || "/").split("?")[0];
@@ -25,6 +27,7 @@ function renderNav() {
 
   const items = [link("/", "Поиск рейсов")];
   if (isAdmin()) items.push(link("/admin", "Управление"));
+  else if (user) items.push(link("/bookings", "Мои брони"));
   if (user) {
     items.push(h("span", { class: "who" }, user.email ?? "вы вошли"),
       h("button", { class: "linklike", onclick: () => { logout(); location.hash = "#/"; } }, "Выйти"));
