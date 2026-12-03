@@ -271,3 +271,24 @@ td.num-left { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .booking-sum { justify-items: start; grid-auto-flow: column; align-items: center; }
   .ticket-list li { grid-template-columns: 5rem 1fr auto; }
 }
+
+/* ---- notifications (FR-10) ---------------------------------------------- */
+.badge { display: inline-block; min-width: 1.35em; margin-left: 0.35rem; padding: 0 0.35em;
+  border-radius: 999px; background: var(--sun); color: var(--ink); font-size: 0.75rem;
+  font-weight: 700; line-height: 1.35em; text-align: center; font-variant-numeric: tabular-nums; }
+.note-tools { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--step--1); cursor: pointer; }
+.note-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.note { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-m);
+  padding: 1rem 1.25rem; display: grid; gap: 0.4rem; color: var(--ink-soft); }
+.note.unread { color: var(--ink); border-color: var(--sky); box-shadow: inset 4px 0 0 var(--sky); }
+.note p { margin: 0; }
+.note-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.note-head h3 { margin: 0; font-size: var(--step-0); font-weight: 500; }
+.note.unread .note-head h3 { font-weight: 700; }
+.note-head time { font-size: var(--step--1); white-space: nowrap; }
+.note-foot { display: flex; align-items: center; gap: 1rem; font-size: var(--step--1); }
+.note-list + .btn { margin-top: 1.25rem; }
+@media (max-width: 760px) {
+  .note-head { flex-direction: column; gap: 0.1rem; }
+}
