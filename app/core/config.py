@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     db_pool_size: int = 20
     db_max_overflow: int = 30
 
+    # catalog search (FR-4): Redis cache-aside, PA/EL. No REDIS_URL = cache off.
+    redis_url: str | None = None
+    search_cache_ttl_seconds: int = 5
+    search_page_size: int = 20
+    search_timezone: str = "Asia/Almaty"
+
 
 @lru_cache
 def get_settings() -> Settings:
