@@ -1,0 +1,17 @@
+.git
+.github
+.venv
+venv
+.idea
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.coverage
+coverage.xml
+.env
+tests
+benchmarks
+docs
+frontend
+nginx
+*.md
