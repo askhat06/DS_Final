@@ -233,3 +233,15 @@ td.num-left { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .coach { margin: 0 auto; }
   .trip-buy .trip-pick { justify-self: start; }
 }
+
+/* ---- payment (FR-7) ----------------------------------------------------- */
+.pay-form { display: grid; gap: 0.9rem; justify-items: start; border-top: 1px solid var(--line); padding-top: 1rem; }
+.cards { border: 0; padding: 0; margin: 0; display: grid; gap: 0.5rem; width: 100%; }
+.cards legend { font-size: var(--step--1); font-weight: 500; color: var(--ink-soft); margin-bottom: 0.4rem; padding: 0; }
+.card-option { display: grid; grid-template-columns: auto 1fr auto; gap: 0.7rem; align-items: center; cursor: pointer;
+  padding: 0.65rem 0.8rem; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--paper); }
+.card-option:has(input:checked) { border-color: var(--sky-deep); box-shadow: inset 0 0 0 1px var(--sky-deep); }
+.card-option input { margin: 0; accent-color: var(--sky-deep); }
+.card-option .muted { font-size: var(--step--1); }
+.held.paid { border-color: var(--ok); }
+.held.paid h2 { color: var(--ok); }

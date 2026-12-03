@@ -21,6 +21,12 @@ const MESSAGES = {
   trip_not_bookable: "На этот рейс бронирование закрыто.",
   trip_departed: "Рейс уже отправился.",
   trip_cancelled: "Рейс отменён.",
+  booking_not_found: "Бронь не найдена.",
+  booking_already_paid: "Бронь уже оплачена.",
+  booking_not_payable: "Эту бронь уже нельзя оплатить.",
+  hold_expired: "Время брони истекло, места освободились.",
+  payment_gateway_unavailable: "Платёжный шлюз не отвечает. Попробуйте ещё раз через несколько секунд: деньги не спишутся дважды.",
+  payment_gateway_error: "Платёжный шлюз отклонил запрос. Попробуйте позже.",
 };
 
 export class ApiError extends Error {
@@ -65,7 +71,11 @@ export async function request(path, { method = "GET", body, params, headers: ext
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (res.status === 401 && token) logout();
-  if (!res.ok) throw toError(res.status, data);
+  if (!res.ok) {
+    const err = toError(res.status, data);
+    err.data = data; // e.g. the PaymentOut body of a 402 decline
+    throw err;
+  }
   return { data, headers: res.headers };
 }
 

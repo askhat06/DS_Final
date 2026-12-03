@@ -2,7 +2,8 @@
 // #/trip/{tripId}?from={stationId}&to={stationId}
 import { request } from "../api.js";
 import { currentUser, isAdmin } from "../auth.js";
-import { errorBox, fmtDate, fmtTime, h, tenge } from "../ui.js";
+import { errorBox, fmtDate, fmtTime, h, tenge, toast } from "../ui.js";
+import { paymentForm } from "./payment.js";
 
 const MAX_SEATS = 6; // backend: max_seats_per_booking
 
@@ -43,22 +44,43 @@ function countdown(el, expiresAt, onExpire) {
   tick();
 }
 
+function ticketList(booking) {
+  return h("ul", { class: "ticket-list" }, booking.tickets.map((t) =>
+    h("li", {}, h("span", { class: "ticket-seat" }, `Место ${t.seat_number}`),
+      h("span", {}, t.passenger_name), h("span", { class: "num" }, tenge(t.price)))));
+}
+
+function paidPanel(panel, booking, payment) {
+  panel.classList.add("paid");
+  panel.replaceChildren(
+    h("h2", {}, "Оплачено, билеты ваши"),
+    h("p", {}, payment
+      ? `Списано ${tenge(payment.amount)}. Бронь №${booking.id} подтверждена.`
+      : `Бронь №${booking.id} уже была оплачена.`),
+    ticketList(booking),
+    h("p", { class: "aside" }, "Покажите имя пассажира и номер места водителю при посадке."));
+}
+
 function heldPanel(booking, retry) {
   const clock = h("strong", { class: "hold-clock" });
-  const panel = h("section", { class: "panel held", "aria-live": "polite" },
-    h("h2", {}, "Места забронированы"),
-    h("p", {}, "Бронь держится ещё ", clock, ` (до ${fmtTime(booking.hold_expires_at)}). Если не оплатить за это время, места освободятся.`),
-    h("ul", { class: "ticket-list" }, booking.tickets.map((t) =>
-      h("li", {}, h("span", { class: "ticket-seat" }, `Место ${t.seat_number}`),
-        h("span", {}, t.passenger_name), h("span", { class: "num" }, tenge(t.price))))),
-    h("p", { class: "held-total" }, "Итого: ", h("strong", {}, tenge(booking.total_amount))),
-    h("p", { class: "aside" }, `Номер брони: ${booking.id}.`));
-  countdown(clock, booking.hold_expires_at, () => {
+  const panel = h("section", { class: "panel held", "aria-live": "polite" });
+  const expired = () => {
     panel.replaceChildren(
       h("h2", {}, "Время брони истекло"),
       h("p", {}, "Места снова свободны для всех. Выберите их заново, если они ещё не заняты."),
       h("button", { class: "btn primary", onclick: retry }, "Выбрать места заново"));
-  });
+  };
+  panel.append(
+    h("h2", {}, "Места забронированы"),
+    h("p", {}, "Бронь держится ещё ", clock, ` (до ${fmtTime(booking.hold_expires_at)}). Если не оплатить за это время, места освободятся.`),
+    ticketList(booking),
+    h("p", { class: "held-total" }, "Итого: ", h("strong", {}, tenge(booking.total_amount))),
+    h("p", { class: "aside" }, `Номер брони: ${booking.id}.`),
+    paymentForm(booking, {
+      onPaid: (payment) => { paidPanel(panel, booking, payment); toast("Оплата прошла."); },
+      onExpired: expired,
+    }));
+  countdown(clock, booking.hold_expires_at, expired);
   return panel;
 }
 
